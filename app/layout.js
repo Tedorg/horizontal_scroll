@@ -2,7 +2,7 @@ import "./globals.css";
 import InquiryButton from "@/components/InquiryButton";
 import { ContentProvider } from "@/context/ContentContext";
 import Header from "@/components/Header";
-import { BASE_OG, getLayoutContent, jsonLd, SITE_NAME, SITE_URL } from "@/lib/contentful";
+import { BASE_OG, CITY, CONTACT_EMAIL, getLayoutContent, jsonLd, SITE_NAME, SITE_URL } from "@/lib/contentful";
 
 const DESCRIPTION =
   "Urushicraft, crafted in Switzerland, handmade by Andrea Rüeger. Furniture handmade by Andrea Rüeger.";
@@ -39,7 +39,8 @@ const SITE_JSON_LD = {
       description: DESCRIPTION,
       url: SITE_URL,
       knowsAbout: ["Urushi", "Japanese lacquer", "Lacquerware", "Woodturning", "Handmade furniture"],
-      address: { "@type": "PostalAddress", addressCountry: "CH" },
+      email: CONTACT_EMAIL,
+      address: { "@type": "PostalAddress", addressLocality: CITY, addressCountry: "CH" },
     },
     {
       "@type": "WebSite",
