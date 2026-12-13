@@ -43,7 +43,7 @@ export default function HorizontalScroll({ content, hasIndex }) {
 
   return (
     <div>
-      <div ref={scrollContainer} className={styles.scrollWrapper}>
+      <div ref={scrollContainer} className={styles.scrollWrapper} data-scroller>
         {content.map((item, entryIndex) => {
   
           // Determine margin_right based on hasIndex
