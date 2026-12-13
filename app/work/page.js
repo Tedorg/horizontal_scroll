@@ -1,5 +1,4 @@
 
-import Layout from "@/app/layout";
 import { createClient } from "contentful";
 import HorizontalScroll from "@/components/HorizontalScroll";
 

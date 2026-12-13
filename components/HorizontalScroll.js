@@ -7,10 +7,9 @@ import ExpandableText from "@/components/ExpandableText";
 import styles from "@/styles/HorizontalScroll.module.css";
 
 export default function HorizontalScroll({ content, hasIndex }) {
-  const [isGridView, setIsGridView] = useState(false); // Toggle view mode
   const [isMobile, setIsMobile] = useState(false);
   const scrollContainer = useRef(null);
-  let isScrolling = false; // Flag to manage scroll events and avoid jittering
+
   // Detect Screen Size for Mobile/Desktop Behavior
   useEffect(() => {
     const handleResize = () => {
@@ -23,29 +22,23 @@ export default function HorizontalScroll({ content, hasIndex }) {
 
   // GSAP Horizontal Scrolling for Desktop
   useEffect(() => {
-    if (!isMobile && scrollContainer.current) {
-      const container = scrollContainer.current;
+    if (isMobile || !scrollContainer.current) return;
+    const container = scrollContainer.current;
 
-      const handleScroll = (event) => {
-        event.preventDefault();
+    // One reusable tween that gets retargeted, instead of a new tween per wheel event.
+    const scrollTo = gsap.quickTo(container, "scrollLeft", { duration: 0.5, ease: "power2.out" });
 
-        const scrollAmountX = event.deltaX;
-        const scrollAmountY = event.deltaY;
-        const scrollAmount = scrollAmountY + scrollAmountX; // Prioritize horizontal scroll
+    const handleScroll = (event) => {
+      event.preventDefault();
+      const scrollAmount = event.deltaY + event.deltaX;
+      scrollTo(container.scrollLeft + scrollAmount * 5.5); // Adjust scroll multiplier as needed
+    };
 
-        gsap.to(container, {
-          scrollLeft: container.scrollLeft + scrollAmount * 5.5, // Adjust scroll multiplier as needed
-          duration: 0.5,
-          ease: "power2.out",
-          onComplete: () => {
-            isScrolling = false; // Reset scroll flag
-          },
-        });
-      };
-
-      container.addEventListener("wheel", handleScroll, { passive: false });
-      return () => container.removeEventListener("wheel", handleScroll);
-    }
+    container.addEventListener("wheel", handleScroll, { passive: false });
+    return () => {
+      container.removeEventListener("wheel", handleScroll);
+      gsap.killTweensOf(container);
+    };
   }, [isMobile]);
 
   return (
@@ -66,7 +59,11 @@ export default function HorizontalScroll({ content, hasIndex }) {
                 className={styles.contentBlock} 
                 style={{ margin: `0 ${margin_right}px 0 0` }}
               >
-                <ImageBlock item={image} index={`${entryIndex + 1}-${imgIndex + 1}`} />
+                <ImageBlock
+                  item={image}
+                  index={`${entryIndex + 1}-${imgIndex + 1}`}
+                  priority={entryIndex === 0 && imgIndex === 0}
+                />
                 {imgIndex === 0 && hasIndex && (
                   // <ExpandableText text={item.fields.text} title={`${item.fields.title} #${imgIndex + 1}`} />
                   <ExpandableText text={item.fields.text} title={`${item.fields.title} `} />
@@ -88,7 +85,7 @@ export default function HorizontalScroll({ content, hasIndex }) {
                 className={styles.contentBlock} 
                 style={{ margin: `0 ${margin_right}px 0 0` }}
               >
-                <ImageBlock item={item} index={entryIndex + 1} />
+                <ImageBlock item={item} index={entryIndex + 1} priority={entryIndex === 0} />
                 {!hasIndex && <ExpandableText text={item.fields.text} title={item.fields.title} />}
               </div>
             );

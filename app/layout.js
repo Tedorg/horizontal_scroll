@@ -1,64 +1,59 @@
-"use client";
-
-import { useState, useEffect, useRef } from "react";
-
 import "./globals.css";
+import { createClient } from "contentful";
 import InquiryButton from "@/components/InquiryButton";
-
-import { ContentProvider } from "@/context/ContentContext"; // Import the context provider
-
+import { ContentProvider } from "@/context/ContentContext";
 import Header from "@/components/Header";
-import Loading from "@/components/Loading"; // Keep the loading screen
 
+const client = createClient({
+  space: process.env.NEXT_PUBLIC_CONTENTFUL_SPACE_ID,
+  accessToken: process.env.NEXT_PUBLIC_CONTENTFUL_ACCESS_TOKEN,
+});
 
-export default function Layout({ children }) {
-  const scrollContainer = useRef(null);
-  const [isLoading, setIsLoading] = useState(true);
+export const metadata = {
+  title: "Andrea Rueeger Urushi",
+  description:
+    "Urushicraft, crafted in Switzerland, handmade by Andrea Rüeger. Furniture handmade by Andrea Rüeger.",
+  keywords:
+    "Urushiwork, Handcrafted Urushiware made in Switzerland. Urushi, Urushilacquer, Japaneselacquer, Lacquerware, Handcraft, Artisan, Handmadefurniture, Kanna, Kiridashi, Wood, Woodturning, Maki, Fushimi, Fushimi Urushi Kobo, Tomohiro Sato, Urushi Spoons, Japan, Andrea Rueeger, Andrea Rüeger, Rüeger",
+  authors: [{ name: "Andrea Rüeger" }],
+  icons: { icon: "/favicon.ico" },
+  other: { "revisit-after": "7 days" },
+};
 
-  useEffect(() => {
-    const handleScroll = (event) => {
-      if (!scrollContainer.current) return;
-      if (window.innerWidth <= 768) return; // Allow normal scrolling on mobile
+// Menu + info text come from Contentful; refresh them at the same rate as the pages.
+export const revalidate = 60;
 
-      event.preventDefault();
-      const scrollAmount = event.deltaY || event.deltaX;
-
-      gsap.to(scrollContainer.current, {
-        scrollLeft: scrollContainer.current.scrollLeft + scrollAmount * 5.5,
-        duration: 0.5,
-        ease: "power2.out",
-      });
+async function getLayoutContent() {
+  try {
+    const [menuData, infoData] = await Promise.all([
+      client.getContentTypes(),
+      client.getEntries({ content_type: "info" }),
+    ]);
+    // Only pass what the client components use.
+    return {
+      content: menuData.items.map((item) => ({ sys: { id: item.sys.id }, name: item.name })),
+      infoContent: infoData.items[0]
+        ? { welcomeText: infoData.items[0].fields.welcomeText ?? "" }
+        : null,
     };
+  } catch (error) {
+    console.error("Error fetching Contentful data:", error);
+    return { content: [], infoContent: null };
+  }
+}
 
-    const timer = setTimeout(() => setIsLoading(false), 500);
-    return () => clearTimeout(timer); // Clean up timeout
-
-    window.addEventListener("wheel", handleScroll, { passive: false });
-    return () => window.removeEventListener("wheel", handleScroll);
-  }, []);
+export default async function RootLayout({ children }) {
+  const { content, infoContent } = await getLayoutContent();
 
   return (
     <html lang="en">
-    <head>
-<title>Andrea Rueeger Urushi</title>
- <meta name="description" content="Urushicraft, crafted in Switzerland, handmade by Andrea Rüeger. Furniture handmade by Andrea Rüeger." />
- <meta name="keywords" content="Urushiwork, Handcrafted Urushiware made in Switzerland. Urushi, Urushilacquer, Japaneselacquer, Lacquerware, Handcraft, Artisan, Handmadefurniture, Kanna, Kiridashi, Wood, Woodturning, Maki, Fushimi, Fushimi Urushi Kobo, Tomohiro Sato, Urushi Spoons, Japan, Andrea Rueeger, Andrea Rüeger, Rüeger" />
- <meta name="revisit-after" content="7 days" />
- <link rel="icon" href="/favicon.ico" />
- <meta name="author" content="Andrea Rüeger" />
-</head>
-
-      
       <body>
-      {isLoading && <Loading />} {/* Show loading screen */}
-      {!isLoading && (
-         <ContentProvider> {/* Wrap the whole app with the provider */}
+        <ContentProvider content={content} infoContent={infoContent}>
           <Header />
-          <main ref={scrollContainer}>{children}</main>
-          <InquiryButton /> {/* Floating Inquiry Button */}
-          </ContentProvider>
-      )}
+          <main>{children}</main>
+          <InquiryButton />
+        </ContentProvider>
       </body>
-      </html>
+    </html>
   );
 }
