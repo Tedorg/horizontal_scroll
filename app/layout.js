@@ -1,46 +1,56 @@
 import "./globals.css";
-import { createClient } from "contentful";
 import InquiryButton from "@/components/InquiryButton";
 import { ContentProvider } from "@/context/ContentContext";
 import Header from "@/components/Header";
+import { BASE_OG, getLayoutContent, jsonLd, SITE_NAME, SITE_URL } from "@/lib/contentful";
 
-const client = createClient({
-  space: process.env.NEXT_PUBLIC_CONTENTFUL_SPACE_ID,
-  accessToken: process.env.NEXT_PUBLIC_CONTENTFUL_ACCESS_TOKEN,
-});
+const DESCRIPTION =
+  "Urushicraft, crafted in Switzerland, handmade by Andrea Rüeger. Furniture handmade by Andrea Rüeger.";
 
 export const metadata = {
-  title: "Andrea Rueeger Urushi",
-  description:
-    "Urushicraft, crafted in Switzerland, handmade by Andrea Rüeger. Furniture handmade by Andrea Rüeger.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: DESCRIPTION,
   keywords:
     "Urushiwork, Handcrafted Urushiware made in Switzerland. Urushi, Urushilacquer, Japaneselacquer, Lacquerware, Handcraft, Artisan, Handmadefurniture, Kanna, Kiridashi, Wood, Woodturning, Maki, Fushimi, Fushimi Urushi Kobo, Tomohiro Sato, Urushi Spoons, Japan, Andrea Rueeger, Andrea Rüeger, Rüeger",
   authors: [{ name: "Andrea Rüeger" }],
   icons: { icon: "/favicon.ico" },
-  other: { "revisit-after": "7 days" },
+  openGraph: {
+    ...BASE_OG,
+    title: SITE_NAME,
+    description: DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 // Menu + info text come from Contentful; refresh them at the same rate as the pages.
 export const revalidate = 60;
 
-async function getLayoutContent() {
-  try {
-    const [menuData, infoData] = await Promise.all([
-      client.getContentTypes(),
-      client.getEntries({ content_type: "info" }),
-    ]);
-    // Only pass what the client components use.
-    return {
-      content: menuData.items.map((item) => ({ sys: { id: item.sys.id }, name: item.name })),
-      infoContent: infoData.items[0]
-        ? { welcomeText: infoData.items[0].fields.welcomeText ?? "" }
-        : null,
-    };
-  } catch (error) {
-    console.error("Error fetching Contentful data:", error);
-    return { content: [], infoContent: null };
-  }
-}
+// Who this site is about, for search engines and AI assistants.
+const SITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Person",
+      "@id": `${SITE_URL}/#andrea`,
+      name: "Andrea Rüeger",
+      alternateName: "Andrea Rueeger",
+      jobTitle: "Urushi artisan",
+      description: DESCRIPTION,
+      url: SITE_URL,
+      knowsAbout: ["Urushi", "Japanese lacquer", "Lacquerware", "Woodturning", "Handmade furniture"],
+      address: { "@type": "PostalAddress", addressCountry: "CH" },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      inLanguage: "en",
+      publisher: { "@id": `${SITE_URL}/#andrea` },
+    },
+  ],
+};
 
 export default async function RootLayout({ children }) {
   const { content, infoContent } = await getLayoutContent();
@@ -48,6 +58,7 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="en">
       <body>
+        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(SITE_JSON_LD)} />
         <ContentProvider content={content} infoContent={infoContent}>
           <Header />
           <main>{children}</main>

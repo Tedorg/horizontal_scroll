@@ -1,71 +1,60 @@
-
-import { createClient } from "contentful";
 import HorizontalScroll from "@/components/HorizontalScroll";
+import { BASE_OG, getGalleryEntries, jsonLd, ogImageUrl, SITE_URL } from "@/lib/contentful";
 
-// Initialize Contentful client
-const client = createClient({
-  space: process.env.NEXT_PUBLIC_CONTENTFUL_SPACE_ID,
-  accessToken: process.env.NEXT_PUBLIC_CONTENTFUL_ACCESS_TOKEN,
-});
+const TITLE = "Work";
+const DESCRIPTION =
+  "Urushi lacquerware, spoons, bowls, cups and furniture handmade by Andrea Rüeger in Switzerland.";
+
+export async function generateMetadata() {
+  let image = null;
+  try {
+    image = ogImageUrl((await getGalleryEntries("work"))[0]?.images[0]);
+  } catch {}
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: "/work" },
+    openGraph: { ...BASE_OG, title: TITLE, description: DESCRIPTION, url: "/work", ...(image && { images: [image] }) },
+  };
+}
+
+// Each piece as a schema.org VisualArtwork made by Andrea Rüeger.
+function workJsonLd(content) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Work by Andrea Rüeger",
+    url: `${SITE_URL}/work`,
+    itemListElement: content.map((item, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      item: {
+        "@type": "VisualArtwork",
+        name: item.fields.title,
+        ...(item.fields.text && { description: item.fields.text }),
+        ...(item.images[0]?.fields?.file?.url && { image: `https:${item.images[0].fields.file.url}` }),
+        creator: { "@id": `${SITE_URL}/#andrea` },
+      },
+    })),
+  };
+}
 
 export default async function WorkPage() {
   try {
-    const entries = await client.getEntries({ content_type: "work", order: "fields.order" });
+    const content = await getGalleryEntries("work");
 
-    const content = entries.items.map((entry) => {
-      const images = entry.fields.media || entry.fields.images || [];
-      return {
-        ...entry,
-        images: Array.isArray(images) ? images : [images], // Ensure it's always an array
-      };
-    });
-
-    return <HorizontalScroll content={content} hasIndex={true} />;
+    return (
+      <>
+        <h1 className="sr-only">Work: urushi lacquerware and furniture by Andrea Rüeger</h1>
+        <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(workJsonLd(content))} />
+        <HorizontalScroll content={content} hasIndex={true} />
+      </>
+    );
   } catch (error) {
     console.error("Error fetching Contentful data:", error);
     return <p>Error loading content</p>;
   }
 }
 
-// ✅ Add ISR by enabling revalidation
-export const revalidate = 60; // Regenerates the page every 60 seconds
-
-// import Layout from "@/app/layout";
-// import { createClient } from "contentful";
-
-
-// import HorizontalScroll from "@/components/HorizontalScroll";
-// // import WelcomeText from "@/components/WelcomeText";
-// // Initialize Contentful client
-// const client = createClient({
-//   space: process.env.NEXT_PUBLIC_CONTENTFUL_SPACE_ID,
-//   accessToken: process.env.NEXT_PUBLIC_CONTENTFUL_ACCESS_TOKEN,
-// });
-// export default async function WorkPage() {
-
-
-//   const fetchData = async () => {
-//     try {
-//       const entries = await client.getEntries({ content_type: "work", order: "fields.order" });
-
-//       return entries.items.map((entry) => {
-//         const images = entry.fields.media || entry.fields.images || [];
-//         return {
-//           ...entry,
-//           images: Array.isArray(images) ? images : [images], // Ensure it's always an array
-//         };
-//       });
-//     } catch (error) {
-//       console.error("Error fetching Contentful data:", error);
-//       return [];
-//     }
-//   };
-
-//   const content = await fetchData(); // Fetch the data
-
-
-//   return (
-  
-//        <HorizontalScroll content={content} hasIndex={true} />
-//   )
-// }
+// ISR: regenerate at most every 60 seconds
+export const revalidate = 60;

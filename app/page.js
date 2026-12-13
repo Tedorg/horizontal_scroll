@@ -1,12 +1,6 @@
-import { redirect } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 
-
-
-
+// The journal is the home page.
 export default function Home() {
-  // Redirect to /journal
-  redirect("/journal");
+  permanentRedirect("/journal");
 }
-
-
-
