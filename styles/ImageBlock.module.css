@@ -57,22 +57,26 @@
     display: inline-block;
     width: auto;
     height: auto;
+    overflow: hidden; /* Clip the blurred placeholder's soft edges */
   }
-  
+
+  /* Blurred low-res preview (background-image set inline), fades out when the full image has loaded */
   .imageOverlay {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgb(44, 85, 88); /* Solid placeholder (no backdrop-filter: too costly to paint per image) */
-    transition: opacity 0.5s ease-in-out;
+    inset: 0;
+    background-color: rgb(44, 85, 88); /* Until the tiny preview arrives */
+    background-size: cover;
+    background-position: center;
+    filter: blur(16px);
+    transform: scale(1.08); /* Hide the blur's transparent edges */
+    transition: opacity 0.5s ease-in-out, visibility 0s linear 0.5s;
     opacity: 1;
     pointer-events: none;
   }
-  
+
   .hidden {
     opacity: 0;
+    visibility: hidden; /* Drop the blurred layer from painting once faded */
   }
   /* Mobile adjustments */
   @media (max-width: 768px) {
