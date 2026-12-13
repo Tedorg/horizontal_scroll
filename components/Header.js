@@ -24,6 +24,8 @@ const Header = () => {
   }, []);
 
   const handleMenuToggle = () => {
+    // The animated menu elements only exist in the mobile layout.
+    if (!isMobile) return;
     setMenuOpen((prev) => !prev);
 
     const tl = gsap.timeline();

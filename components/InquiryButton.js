@@ -21,11 +21,11 @@ export default function InquiryButton() {
       if (isExpanded) {
         gsap.to(buttonRef.current, { width: "auto", paddingRight: "15px", duration: 0.3, ease: "power2.out" });
         gsap.to(textRef.current, { opacity: 1, duration: 0.3, ease: "power2.out" });
-        gsap.to(closeRef.current, { opacity: 1, duration: 0.2, ease: "power2.out" });
+        // The close icon is only rendered while expanded.
+        if (closeRef.current) gsap.to(closeRef.current, { opacity: 1, duration: 0.2, ease: "power2.out" });
       } else {
         gsap.to(buttonRef.current, { width: "40px", paddingRight: "0px", duration: 0.3, ease: "power2.in" });
         gsap.to(textRef.current, { opacity: 0, duration: 0.2, ease: "power2.in" });
-        gsap.to(closeRef.current, { opacity: 0, duration: 0.1, ease: "power2.in" });
       }
     }
   }, [isExpanded]);
